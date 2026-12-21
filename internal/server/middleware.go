@@ -108,14 +108,21 @@ func decodeJSON(r *http.Request, dst any) error {
 	if r.Body == nil {
 		return errors.New("request body is required")
 	}
+	if r.ContentLength > maxBodyBytes {
+		return fmt.Errorf("request body exceeds %d bytes", maxBodyBytes)
+	}
 	defer r.Body.Close()
 	dec := json.NewDecoder(io.LimitReader(r.Body, maxBodyBytes))
 	dec.DisallowUnknownFields()
 	if err := dec.Decode(dst); err != nil {
 		return fmt.Errorf("invalid JSON body: %w", err)
 	}
-	if dec.More() {
-		return errors.New("request body must contain a single JSON object")
+	var extra any
+	if err := dec.Decode(&extra); err != io.EOF {
+		if err == nil {
+			return errors.New("request body must contain a single JSON value")
+		}
+		return fmt.Errorf("invalid JSON body: %w", err)
 	}
 	return nil
 }
@@ -210,9 +217,8 @@ func (l *rateLimiter) allow(key string, now time.Time) bool {
 }
 
 func rateKey(r *http.Request) string {
-	if tok := bearerToken(r); tok != "" {
-		return "tok:" + auth.HashToken(tok)[:16]
-	}
+	// Use only the client IP so callers cannot split the limit by sending
+	// arbitrary or invalid bearer tokens.
 	return "ip:" + clientIP(r)
 }
 

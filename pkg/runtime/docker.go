@@ -96,6 +96,9 @@ func BuildRunArgs(spec Spec) ([]string, error) {
 	for _, k := range keys {
 		args = append(args, "-e", k+"="+spec.Env[k])
 	}
+	if spec.EnvFile != "" {
+		args = append(args, "--env-file", spec.EnvFile)
+	}
 	var cmdArgs []string
 	if len(spec.Command) > 0 {
 		args = append(args, "--entrypoint", spec.Command[0])
@@ -120,13 +123,18 @@ func (d *DockerRuntime) Start(ctx context.Context, spec Spec) (Handle, error) {
 		}
 		return Handle{}, fmt.Errorf("docker runtime: start container: %s", firstLine(msg))
 	}
-	now := time.Now().UTC()
+	startedAt := time.Now().UTC()
+	if inspectOut, _, err := d.run(ctx, d.bin, "inspect", "--format", "{{.State.StartedAt}}", dockerContainerName(spec.Allocation)); err == nil {
+		if t, err := time.Parse(time.RFC3339Nano, strings.TrimSpace(inspectOut)); err == nil && !t.IsZero() {
+			startedAt = t.UTC()
+		}
+	}
 	return Handle{
 		Runtime:     d.Name(),
 		Allocation:  spec.Allocation,
 		ID:          strings.TrimSpace(out),
 		ContainerID: strings.TrimSpace(out),
-		StartedAt:   now,
+		StartedAt:   startedAt,
 	}, nil
 }
 
@@ -259,39 +267,60 @@ func parseDockerSize(s string) int64 {
 }
 
 func (d *DockerRuntime) Logs(ctx context.Context, h Handle, cursor string) ([]LogLine, string, error) {
-	since := cursor
-	if since == "" {
-		since = h.StartedAt.Format(time.RFC3339Nano)
+	args := []string{"logs", "--timestamps"}
+	if cursor != "" {
+		args = append(args, "--since", cursor)
 	}
-	out, _, err := d.run(ctx, d.bin, "logs", "--timestamps", "--since", since, dockerContainerName(h.Allocation))
+	args = append(args, dockerContainerName(h.Allocation))
+	out, errOut, err := d.run(ctx, d.bin, args...)
 	if err != nil {
 		// A stopped container still returns its logs on stdout; a missing
 		// container is not an error for log collection.
-		if strings.TrimSpace(out) == "" {
+		if strings.TrimSpace(out) == "" && strings.TrimSpace(errOut) == "" {
 			return nil, cursor, nil
 		}
 	}
-	var lines []LogLine
-	next := cursor
 	var cursorTime time.Time
 	if cursor != "" {
 		cursorTime, _ = time.Parse(time.RFC3339Nano, cursor)
 	}
-	for _, raw := range strings.Split(out, "\n") {
+	type parsed struct {
+		line LogLine
+		ts   time.Time
+	}
+	var parsedLines []parsed
+	next := cursor
+	add := func(raw, stream string) {
 		if raw == "" {
-			continue
+			return
 		}
 		tsPart, msg, found := strings.Cut(raw, " ")
 		ts, perr := time.Parse(time.RFC3339Nano, tsPart)
 		if !found || perr != nil {
-			lines = append(lines, LogLine{Timestamp: time.Now().UTC(), Stream: "stdout", Message: truncateLine(raw, 8192)})
-			continue
+			parsedLines = append(parsedLines, parsed{line: LogLine{Timestamp: time.Now().UTC(), Stream: stream, Message: truncateLine(raw, 8192)}, ts: time.Now().UTC()})
+			return
 		}
 		if !cursorTime.IsZero() && !ts.After(cursorTime) {
-			continue
+			return
 		}
-		lines = append(lines, LogLine{Timestamp: ts.UTC(), Stream: "stdout", Message: truncateLine(msg, 8192)})
-		next = ts.UTC().Format(time.RFC3339Nano)
+		parsedLines = append(parsedLines, parsed{line: LogLine{Timestamp: ts.UTC(), Stream: stream, Message: truncateLine(msg, 8192)}, ts: ts.UTC()})
+	}
+	for _, raw := range strings.Split(out, "\n") {
+		add(raw, "stdout")
+	}
+	// Docker writes container stderr to the CLI's stderr; collect it too.
+	for _, raw := range strings.Split(errOut, "\n") {
+		add(raw, "stderr")
+	}
+	sort.SliceStable(parsedLines, func(i, j int) bool {
+		return parsedLines[i].ts.Before(parsedLines[j].ts)
+	})
+	var lines []LogLine
+	for _, p := range parsedLines {
+		lines = append(lines, p.line)
+		if !p.ts.IsZero() {
+			next = p.ts.Format(time.RFC3339Nano)
+		}
 	}
 	return lines, next, nil
 }

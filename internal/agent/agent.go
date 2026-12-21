@@ -617,10 +617,11 @@ func (a *Agent) startAllocation(ctx context.Context, d *v1.Allocation) {
 	}
 	// Resolve secret references into environment variables. Values are fetched
 	// from the control plane and never persisted in the allocation spec.
-	env := make(map[string]string, len(d.Spec.Env)+len(d.Spec.SecretEnv))
+	env := make(map[string]string, len(d.Spec.Env))
 	for k, v := range d.Spec.Env {
 		env[k] = v
 	}
+	secretEnv := map[string]string{}
 	secretCache := map[string]map[string]string{}
 	secretValues := []string{}
 	for envName, ref := range d.Spec.SecretEnv {
@@ -644,20 +645,40 @@ func (a *Agent) startAllocation(ctx context.Context, d *v1.Allocation) {
 			a.reportStartFailure(ctx, d, "secret "+ref.Secret+" has no key "+ref.Key)
 			return
 		}
-		env[envName] = value
+		secretEnv[envName] = value
 		if value != "" {
 			secretValues = append(secretValues, value)
 		}
 	}
+	envFile := ""
+	if len(secretEnv) > 0 {
+		envFile = filepath.Join(workDir, "secrets.env")
+		var b strings.Builder
+		keys := make([]string, 0, len(secretEnv))
+		for k := range secretEnv {
+			keys = append(keys, k)
+		}
+		sort.Strings(keys)
+		for _, k := range keys {
+			b.WriteString(k + "=" + secretEnv[k] + "\n")
+		}
+		if err := os.WriteFile(envFile, []byte(b.String()), 0o600); err != nil {
+			a.reportStartFailure(ctx, d, "could not write secret env file: "+err.Error())
+			return
+		}
+	}
 	spec := runtime.Spec{
 		Namespace: ns, Workload: d.Spec.Workload, Allocation: name, Image: d.Spec.Image,
-		Command: d.Spec.Command, Args: d.Spec.Args, Env: env,
+		Command: d.Spec.Command, Args: d.Spec.Args, Env: env, EnvFile: envFile, RedactValues: secretValues,
 		CPULimitMilli: d.Spec.Resources.Limits.CPU, MemoryLimitBytes: d.Spec.Resources.Limits.Memory,
 		WorkDir: workDir,
 	}
 	sctx, cancel := context.WithTimeout(ctx, 60*time.Second)
 	defer cancel()
 	handle, err := rt.Start(sctx, spec)
+	if envFile != "" {
+		_ = os.Remove(envFile)
+	}
 	if err != nil {
 		a.reportStartFailure(ctx, d, err.Error())
 		return
@@ -904,7 +925,13 @@ func httpHealthCheck(ctx context.Context, hc *v1.HealthCheck) error {
 	if err != nil {
 		return err
 	}
-	resp, err := http.DefaultClient.Do(req)
+	client := &http.Client{
+		Timeout: timeout,
+		CheckRedirect: func(req *http.Request, via []*http.Request) error {
+			return errors.New("redirects are not allowed for health checks")
+		},
+	}
+	resp, err := client.Do(req)
 	if err != nil {
 		return err
 	}

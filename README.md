@@ -7,7 +7,7 @@
 - License: MIT
 - Module: `github.com/Mujtaba2598/Bowline`
 - Version: `0.1.0-dev` (first release)
-- Stack: Go 1.24+ (standard library HTTP, pure-Go SQLite), React 18 + TypeScript + Vite + Tailwind dashboard
+- Stack: Go 1.27.5+ (standard library HTTP, pure-Go SQLite), React 18 + TypeScript + Vite + Tailwind dashboard
 
 ---
 
@@ -66,7 +66,7 @@ Everything in the control plane is a single process (`bowline-apiserver`). There
 
 ### 1. Build
 
-Requirements: Go 1.24+ (tested with Go 1.27.5), Node.js 20+ (tested with 24) and npm for the dashboard.
+Requirements: Go 1.27.5+, Node.js 20+ (tested with 24) and npm for the dashboard.
 
 ```bash
 make build          # or: ./scripts/build.sh
@@ -210,14 +210,14 @@ See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) for the exact commands run and 
 
 - **Docker runtime is implemented but not exercised against a real Docker daemon in the build environment used for this release.** Process runtime, agent, scheduler and controllers are verified end to end with real OS processes. Docker paths are covered only by unit tests that assert clear errors when no daemon is available.
 - **Process runtime merges stdout and stderr** into one stream; such lines are stored with stream `combined`.
-- **Secrets are consumable by workloads** as environment variables via `spec.secretEnv`; log redaction is pending.
+- **Secrets are consumable by workloads** as environment variables via `spec.secretEnv`; secret values are redacted in shipped and on-disk logs.
 - **Single control-plane instance.** There is no leader election or HA replication; SQLite is the only datastore.
 - **Federation across clusters is not implemented.** A cluster object exists and nodes are grouped by cluster name, but there is no multi-cluster control plane.
 - **No self-service password change** for non-admin users (admins can reset passwords).
 - **GPU capacity is discovered and reported but not enforced** by the scheduler.
 - **Intelligence is statistical and heuristic**, deterministic and explainable, but not a substitute for domain monitoring; confidence values are approximations, not calibrated probabilities.
 - **Dashboard** passed typecheck, lint, unit tests and production build; it was not visually reviewed page by page in a real browser during the automated release run.
-- **No remote push** was performed: the repository is committed locally on its working branch.
+- The repository has been pushed to GitHub (branch `main`).
 
 ---
 
