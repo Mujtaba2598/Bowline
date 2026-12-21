@@ -299,19 +299,9 @@ func (s *Server) recommendationCounts(r *http.Request) map[string]any {
 func (s *Server) handleIntelligenceAssessment(w http.ResponseWriter, r *http.Request) {
 	a := s.intel.Assessment(r.Context())
 	writeJSON(w, http.StatusOK, map[string]any{
-		"generatedAt":            a.GeneratedAt,
-		"refreshIntervalSeconds": a.RefreshIntervalSeconds,
-		"lastDurationMs":         a.LastDurationMs,
-		"lastError":              a.LastError,
-		"nodeForecasts":          a.NodeForecasts,
-		"anomalies":              a.Anomalies,
-		"fragmentation":          a.Fragmentation,
-		"workloadDemand":         a.WorkloadDemand,
-		"clusterForecast":        a.ClusterForecast,
-		"recommendationCount":    a.Recommendations,
-		"assessment":             a,
-		"recommendations":        s.recommendationCounts(r),
-		"disclaimer":             "All intelligence outputs are estimates from observed state. Forecasts are projections, anomaly detections are statistical signals and hypotheses are not confirmed causes.",
+		"assessment":      a,
+		"recommendations": s.recommendationCounts(r),
+		"disclaimer":      "All intelligence outputs are estimates from observed state. Forecasts are projections, anomaly detections are statistical signals and hypotheses are not confirmed causes.",
 	})
 }
 

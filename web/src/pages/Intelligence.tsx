@@ -53,6 +53,12 @@ interface Assessment {
   recommendationCount: number;
 }
 
+interface AssessmentResponse {
+  assessment: Assessment;
+  recommendations: { open: number; bySeverity: Record<string, number>; byKind: Record<string, number> };
+  disclaimer: string;
+}
+
 interface Anomaly {
   kind: string;
   name: string;
@@ -161,7 +167,7 @@ const EMPTY_TWIN: TwinChangeDraft = { op: 'add-node', name: '', cpu: '2000m', me
 export default function Intelligence() {
   const toast = useToast();
   const [tab, setTab] = useState('assessment');
-  const assessment = useApi<Assessment>(['intelligence', 'assessment'], '/api/v1/intelligence/assessment', 10000);
+  const assessment = useApi<AssessmentResponse>(['intelligence', 'assessment'], '/api/v1/intelligence/assessment', 10000);
   const forecast = useApi<ForecastResponse>(['intelligence', 'forecast'], tab === 'forecast' ? '/api/v1/intelligence/forecast' : null, 15000);
   const anomalies = useApi<AnomaliesResponse>(['intelligence', 'anomalies'], tab === 'anomalies' ? '/api/v1/intelligence/anomalies' : null, 10000);
   const fragmentation = useApi<FragmentationResponse>(['intelligence', 'fragmentation'], tab === 'fragmentation' ? '/api/v1/intelligence/fragmentation' : null, 15000);
@@ -173,15 +179,15 @@ export default function Intelligence() {
         title="Infrastructure Intelligence"
         subtitle="A local, deterministic analysis engine: linear-trend forecasts, robust z-score anomaly detection, fragmentation analysis, deployment risk scoring, failure diagnosis and a digital twin. No external AI service is used; every output lists its method, evidence, confidence and uncertainty."
         actions={
-          assessment.data ? (
+          assessment.data?.assessment ? (
             <span className="text-xs text-slate-500">
-              refreshed {fmtDateTime(assessment.data.generatedAt)} · {assessment.data.lastDurationMs.toFixed(1)}ms
+              refreshed {fmtDateTime(assessment.data.assessment.generatedAt)} · {assessment.data.assessment.lastDurationMs.toFixed(1)}ms
             </span>
           ) : undefined
         }
       />
-      {assessment.data?.lastError && (
-        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">Last refresh error: {assessment.data.lastError}</div>
+      {assessment.data?.assessment?.lastError && (
+        <div className="mb-4 rounded-lg border border-amber-500/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">Last refresh error: {assessment.data?.assessment?.lastError}</div>
       )}
       <Tabs
         active={tab}
@@ -189,7 +195,7 @@ export default function Intelligence() {
         tabs={[
           { id: 'assessment', label: 'Assessment' },
           { id: 'forecast', label: 'Forecasts' },
-          { id: 'anomalies', label: 'Anomalies', badge: assessment.data?.anomalies?.length },
+          { id: 'anomalies', label: 'Anomalies', badge: assessment.data?.assessment?.anomalies?.length },
           { id: 'fragmentation', label: 'Fragmentation' },
           { id: 'risk', label: 'Risk analyzer' },
           { id: 'twin', label: 'Digital twin' },
@@ -220,10 +226,10 @@ function TrendBadge({ trend, label }: { trend?: Trend; label: string }) {
   );
 }
 
-function AssessmentTab({ assessment }: { assessment: ReturnType<typeof useApi<Assessment>> }) {
+function AssessmentTab({ assessment }: { assessment: ReturnType<typeof useApi<AssessmentResponse>> }) {
   if (assessment.error) return <ErrorBox error={assessment.error} onRetry={() => void assessment.refetch()} />;
-  if (!assessment.data) return <Spinner />;
-  const a = assessment.data;
+  if (!assessment.data?.assessment) return <Spinner />;
+  const a = assessment.data.assessment;
   const frag = a.fragmentation;
   const cf = a.clusterForecast;
   return (

@@ -29,6 +29,11 @@ All commands were run from the repository root (`/workspace/chats/c53ba84ac5b424
 | `cd web && npm run build` | OK (`web/dist`, index 0.84 kB, CSS 29.19 kB, JS 424.41 kB) |
 | `make build` (Go binaries + web) | OK (`bin/bowline-apiserver`, `bin/bowline-agent`, `bin/bowlinectl`) |
 
+## CI
+
+- `.github/workflows/ci.yml` runs three jobs on `ubuntu-latest`: `go` (gofmt, vet, test, race, build), `web` (typecheck, lint, test, build) and `docker` (builds `deploy/Dockerfile`).
+- `docker-runtime` runs `go test -tags=integration ./pkg/runtime/` against the GitHub Actions Docker daemon, exercising the real container lifecycle.
+
 ## Test coverage actually exercised
 
 ### Go tests
@@ -74,11 +79,11 @@ All commands were run from the repository root (`/workspace/chats/c53ba84ac5b424
 
 ## Known gaps and limitations
 
-- Docker runtime is implemented in `pkg/runtime/docker.go` and unit-tested for error paths, but no live Docker daemon was available in the build environment, so the container path was not exercised end to end.
+- Docker runtime is implemented in `pkg/runtime/docker.go`. Error paths are unit-tested; a real-daemon lifecycle test lives in `pkg/runtime/docker_integration_test.go` behind the `integration` build tag and runs in CI on `ubuntu-latest` (`.github/workflows/ci.yml`, job `docker-runtime`). No Docker daemon was available in this build VM, so it was not executed locally.
 - Process runtime merges stdout and stderr into one stream, labelled `combined`.
 - `internal/automation` has no dedicated unit tests; its main path (node loss → approval → cordon) is covered by `internal/server` integration tests.
 - `internal/controllers`, `internal/agent`, `pkg/sdk`, `internal/eventbus` and `internal/telemetry` have no dedicated unit tests; they are exercised indirectly through `internal/server` and `internal/intel`.
-- The dashboard passed typecheck, lint, unit tests and production build; it was not visually reviewed page by page in a browser during the automated release run.
+- The dashboard passed typecheck, lint, unit tests and production build. Every route was opened against the live demo data in a browser and rendered with real data (Dashboard, Clusters, Nodes, Workloads, Workload detail, Allocations, Scheduling, Intelligence, Recommendations, Automation, Events, Logs, Access & audit, Secrets, Runtime, System).
 - No remote push was performed. The repository is committed locally on branch `freebuff/c53ba84ac5b42499fcec81a6`.
 - No self-service password change, no namespace-scoped RBAC, no HA, no multi-cluster federation, no secret injection into workloads (see `docs/ROADMAP.md` and `README.md`).
 EOF
