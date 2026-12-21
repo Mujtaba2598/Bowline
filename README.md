@@ -1,5 +1,10 @@
 # Bowline
 
+[![CI](https://github.com/Mujtaba2598/Bowline/actions/workflows/ci.yml/badge.svg)](https://github.com/Mujtaba2598/Bowline/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+[![Go 1.27+](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)](go.mod)
+[![Website](https://img.shields.io/badge/website-live-6ea8fe)](https://bowline-ytitr9-preview.freebuff.site)
+
 **Bowline** is an open-source, single-binary intelligent infrastructure orchestration platform written in Go. It schedules and runs real workloads (native processes or Docker containers), keeps them healthy through controller loops, explains every placement decision, forecasts resource pressure, diagnoses failures, and automates remediation **only through an explicit, auditable approval model**.
 
 > A bowline is the knot that holds a line under load without slipping. This project aims for the same property in infrastructure: simple, dependable, and easy to untie when you need to.
