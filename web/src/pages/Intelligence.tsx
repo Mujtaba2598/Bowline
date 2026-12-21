@@ -55,8 +55,8 @@ interface Assessment {
 
 interface AssessmentResponse {
   assessment: Assessment;
-  recommendations: { open: number; bySeverity: Record<string, number>; byKind: Record<string, number> };
-  disclaimer: string;
+  recommendations?: { open: number; bySeverity: Record<string, number>; byKind: Record<string, number> };
+  disclaimer?: string;
 }
 
 interface Anomaly {
