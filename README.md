@@ -1,5 +1,7 @@
 # Bowline
 
+![Bowline banner](docs/banner.svg)
+
 [![CI](https://github.com/Mujtaba2598/Bowline/actions/workflows/ci.yml/badge.svg)](https://github.com/Mujtaba2598/Bowline/actions/workflows/ci.yml)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![Go 1.27+](https://img.shields.io/badge/Go-1.27+-00ADD8?logo=go&logoColor=white)](go.mod)
