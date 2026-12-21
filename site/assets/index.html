@@ -1,0 +1,76 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Bowline — Intelligent Infrastructure Orchestration</title>
+<meta name="description" content="Bowline is an open-source, single-binary intelligent infrastructure orchestration platform written in Go. It schedules and runs real workloads, keeps them healthy, explains every placement, forecasts resource pressure, and automates remediation only through an explicit, auditable approval model." />
+<style>
+  :root { --bg:#0b1020; --fg:#e8ecf4; --muted:#9aa6bf; --accent:#6ea8fe; --card:#141a2e; --border:#232a45; }
+  * { box-sizing: border-box; }
+  body { margin:0; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; background:var(--bg); color:var(--fg); line-height:1.6; }
+  a { color:var(--accent); text-decoration:none; }
+  a:hover { text-decoration:underline; }
+  .wrap { max-width:1080px; margin:0 auto; padding:0 24px; }
+  header { padding:28px 0; border-bottom:1px solid var(--border); }
+  .nav { display:flex; align-items:center; justify-content:space-between; }
+  .brand { font-weight:700; font-size:20px; color:var(--fg); }
+  .brand span { color:var(--accent); }
+  .hero { padding:72px 0 40px; }
+  h1 { font-size:44px; line-height:1.15; margin:0 0 16px; }
+  .lead { font-size:18px; color:var(--muted); max-width:760px; }
+  .cta { margin-top:28px; display:flex; gap:12px; flex-wrap:wrap; }
+  .btn { display:inline-block; padding:12px 20px; border-radius:8px; font-weight:600; }
+  .btn-primary { background:var(--accent); color:#0b1020; }
+  .btn-ghost { border:1px solid var(--border); color:var(--fg); }
+  .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(260px,1fr)); gap:16px; margin:40px 0; }
+  .card { background:var(--card); border:1px solid var(--border); border-radius:12px; padding:20px; }
+  .card h3 { margin:0 0 8px; font-size:16px; }
+  .card p { margin:0; color:var(--muted); font-size:14px; }
+  section { padding:40px 0; }
+  h2 { font-size:26px; margin:0 0 16px; }
+  pre { background:var(--card); border:1px solid var(--border); border-radius:10px; padding:16px; overflow:auto; font-size:13px; }
+  .footer { border-top:1px solid var(--border); padding:24px 0; color:var(--muted); font-size:13px; }
+  .badge { display:inline-block; background:#1e2a4a; color:var(--accent); padding:2px 8px; border-radius:6px; font-size:12px; margin-right:6px; }
+</style>
+</head>
+<body>
+<header><div class="wrap nav">
+  <div class="brand">Bowline<span>.</span></div>
+  <div><a href="https://github.com/Mujtaba2598/Bowline">GitHub</a></div>
+</div></header>
+
+<div class="wrap hero">
+  <span class="badge">Open source</span>
+  <span class="badge">Go 1.27+</span>
+  <span class="badge">Single binary</span>
+  <h1>Infrastructure that holds under load.</h1>
+  <p class="lead">Bowline is an open-source, single-binary intelligent infrastructure orchestration platform written in Go. It schedules and runs real workloads (native processes or Docker containers), keeps them healthy through controller loops, explains every placement decision, forecasts resource pressure, diagnoses failures, and automates remediation only through an explicit, auditable approval model.</p>
+  <div class="cta">
+    <a class="btn btn-primary" href="https://github.com/Mujtaba2598/Bowline">View on GitHub</a>
+    <a class="btn btn-ghost" href="https://github.com/Mujtaba2598/Bowline#readme">Read the docs</a>
+  </div>
+</div>
+
+<div class="wrap">
+  <div class="grid">
+    <div class="card"><h3>Orchestration</h3><p>Workloads with replicas, restart policies, resource requests/limits, node selectors, affinity, and scheduling strategy.</p></div>
+    <div class="card"><h3>Scheduling</h3><p>Capacity-aware placement with filtering and scoring. Deterministic tie-breaks, plus explain and simulate for every decision.</p></div>
+    <div class="card"><h3>Controllers</h3><p>Node lifecycle, workload reconciliation, allocation failure detection, cluster status, and TTL expiry.</p></div>
+    <div class="card"><h3>Intelligence</h3><p>Pure-Go forecasting, fragmentation, risk scores, diagnosis, incidents, scenario twin, and recommendations. No external LLM.</p></div>
+    <div class="card"><h3>Autonomy</h3><p>Policy-governed remediation with approvals, maintenance windows, rate limits, and full execution history.</p></div>
+    <div class="card"><h3>Security</h3><p>Local users, JWT sessions, RBAC, hashed node credentials, AES-256-GCM secrets at rest, audit log, rate limiting, optional TLS and mTLS.</p></div>
+  </div>
+</div>
+
+<section><div class="wrap">
+  <h2>Quick start</h2>
+  <pre>make build
+./bin/bowline-apiserver --data-dir ./.bowline --listen :8080 --web-dir ./web/dist
+./bin/bowline-agent --server http://127.0.0.1:8080 --token "$(cat .bowline/join-token)" --name node-1 --runtimes process,docker</pre>
+  <p style="color:var(--muted);font-size:14px;">See the <a href="https://github.com/Mujtaba2598/Bowline#readme">README</a> for full configuration and CLI usage.</p>
+</div></section>
+
+<div class="footer"><div class="wrap">MIT License. Built in Go. <a href="https://github.com/Mujtaba2598/Bowline">github.com/Mujtaba2598/Bowline</a></div></div>
+</body>
+</html>
