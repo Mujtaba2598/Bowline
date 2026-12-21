@@ -189,7 +189,7 @@ export default function Intelligence() {
         tabs={[
           { id: 'assessment', label: 'Assessment' },
           { id: 'forecast', label: 'Forecasts' },
-          { id: 'anomalies', label: 'Anomalies', badge: assessment.data?.anomalies.length },
+          { id: 'anomalies', label: 'Anomalies', badge: assessment.data?.anomalies?.length },
           { id: 'fragmentation', label: 'Fragmentation' },
           { id: 'risk', label: 'Risk analyzer' },
           { id: 'twin', label: 'Digital twin' },

@@ -60,3 +60,15 @@ jobs:
           context: .
           file: deploy/Dockerfile
           push: false
+
+  docker-runtime:
+    name: Docker runtime (integration)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+          cache: true
+      - name: go test (integration)
+        run: go test -tags=integration -run TestDockerIntegration -v ./pkg/runtime/

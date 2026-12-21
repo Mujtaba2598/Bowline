@@ -195,6 +195,15 @@ func (e *Engine) Assessment(ctx context.Context) Assessment {
 	a.RefreshIntervalSeconds = e.Interval.Seconds()
 	a.LastDurationMs = float64(e.lastDuration.Microseconds()) / 1000.0
 	a.LastError = e.lastError
+	if a.NodeForecasts == nil {
+		a.NodeForecasts = []NodeForecast{}
+	}
+	if a.Anomalies == nil {
+		a.Anomalies = []Anomaly{}
+	}
+	if a.WorkloadDemand == nil {
+		a.WorkloadDemand = []WorkloadDemand{}
+	}
 	if a.GeneratedAt.IsZero() {
 		// Not refreshed yet: compute a live view without persisting.
 		_ = e.Refresh(ctx)
@@ -296,7 +305,7 @@ func (e *Engine) Refresh(ctx context.Context) error {
 		return err
 	}
 
-	assessment := Assessment{GeneratedAt: now}
+	assessment := Assessment{GeneratedAt: now, NodeForecasts: []NodeForecast{}, Anomalies: []Anomaly{}, WorkloadDemand: []WorkloadDemand{}}
 	var candidates []recCandidate
 	add := func(key, ns string, spec v1.RecommendationSpec) {
 		spec.EvidenceSignature = signature(spec)
