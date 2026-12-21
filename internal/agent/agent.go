@@ -66,6 +66,7 @@ type managedAlloc struct {
 	workload     string
 	restartCount int32
 	healthCheck  *v1.HealthCheck
+	secretValues []string
 	handle       runtime.Handle
 	cursor       string
 	state        runtime.State
@@ -530,6 +531,12 @@ func (a *Agent) reconcileDesired(ctx context.Context, desired []*v1.Allocation) 
 			a.removeManaged(ctx, m, "allocation is no longer assigned to this node")
 			continue
 		}
+		if m.secretValues == nil && len(d.Spec.SecretEnv) > 0 {
+			m.secretValues = a.resolveSecretValues(ctx, d)
+		}
+		if m.secretValues == nil {
+			m.secretValues = []string{}
+		}
 		if m.restartCount != d.Spec.RestartCount {
 			// The allocation restarted for a new attempt.
 			a.removeManaged(ctx, m, "allocation restarted with a new attempt")
@@ -542,6 +549,45 @@ func (a *Agent) reconcileDesired(ctx context.Context, desired []*v1.Allocation) 
 		}
 		a.startAllocation(ctx, d)
 	}
+}
+
+// resolveSecretValues fetches the secret values referenced by an allocation so
+// they can be redacted from shipped logs. Failures are ignored; redaction is
+// best-effort.
+func (a *Agent) resolveSecretValues(ctx context.Context, d *v1.Allocation) []string {
+	values := []string{}
+	cache := map[string]map[string]string{}
+	for _, ref := range d.Spec.SecretEnv {
+		ns := ref.Namespace
+		if ns == "" {
+			ns = d.Metadata.Namespace
+		}
+		key := ns + "/" + ref.Secret
+		data, ok := cache[key]
+		if !ok {
+			fetched, err := a.client.GetSecretData(ctx, ns, ref.Secret)
+			if err != nil {
+				continue
+			}
+			data = fetched
+			cache[key] = data
+		}
+		if v, ok := data[ref.Key]; ok && v != "" {
+			values = append(values, v)
+		}
+	}
+	return values
+}
+
+// redactSecrets replaces any occurrence of a secret value with a placeholder.
+func redactSecrets(s string, values []string) string {
+	for _, v := range values {
+		if v == "" {
+			continue
+		}
+		s = strings.ReplaceAll(s, v, "[REDACTED]")
+	}
+	return s
 }
 
 func (a *Agent) startAllocation(ctx context.Context, d *v1.Allocation) {
@@ -569,9 +615,43 @@ func (a *Agent) startAllocation(ctx context.Context, d *v1.Allocation) {
 		a.reportStartFailure(ctx, d, "could not create workload directory: "+err.Error())
 		return
 	}
+	// Resolve secret references into environment variables. Values are fetched
+	// from the control plane and never persisted in the allocation spec.
+	env := make(map[string]string, len(d.Spec.Env)+len(d.Spec.SecretEnv))
+	for k, v := range d.Spec.Env {
+		env[k] = v
+	}
+	secretCache := map[string]map[string]string{}
+	secretValues := []string{}
+	for envName, ref := range d.Spec.SecretEnv {
+		ns := ref.Namespace
+		if ns == "" {
+			ns = d.Metadata.Namespace
+		}
+		key := ns + "/" + ref.Secret
+		data, ok := secretCache[key]
+		if !ok {
+			fetched, err := a.client.GetSecretData(ctx, ns, ref.Secret)
+			if err != nil {
+				a.reportStartFailure(ctx, d, "could not read secret "+ref.Secret+": "+err.Error())
+				return
+			}
+			data = fetched
+			secretCache[key] = data
+		}
+		value, ok := data[ref.Key]
+		if !ok {
+			a.reportStartFailure(ctx, d, "secret "+ref.Secret+" has no key "+ref.Key)
+			return
+		}
+		env[envName] = value
+		if value != "" {
+			secretValues = append(secretValues, value)
+		}
+	}
 	spec := runtime.Spec{
 		Namespace: ns, Workload: d.Spec.Workload, Allocation: name, Image: d.Spec.Image,
-		Command: d.Spec.Command, Args: d.Spec.Args, Env: d.Spec.Env,
+		Command: d.Spec.Command, Args: d.Spec.Args, Env: env,
 		CPULimitMilli: d.Spec.Resources.Limits.CPU, MemoryLimitBytes: d.Spec.Resources.Limits.Memory,
 		WorkDir: workDir,
 	}
@@ -584,7 +664,7 @@ func (a *Agent) startAllocation(ctx context.Context, d *v1.Allocation) {
 	}
 	m := &managedAlloc{
 		key: key, ns: ns, name: name, workload: d.Spec.Workload, restartCount: d.Spec.RestartCount,
-		healthCheck: d.Spec.HealthCheck, handle: handle, phase: v1.AllocScheduled,
+		healthCheck: d.Spec.HealthCheck, handle: handle, phase: v1.AllocScheduled, secretValues: secretValues,
 	}
 	a.managed[key] = m
 	a.saveState(m)
@@ -786,7 +866,7 @@ func (a *Agent) shipLogs(ctx context.Context, m *managedAlloc, rt runtime.Runtim
 		}
 		inputs := make([]sdk.LogLineInput, 0, len(lines))
 		for _, l := range lines {
-			inputs = append(inputs, sdk.LogLineInput{Timestamp: l.Timestamp, Stream: l.Stream, Message: l.Message})
+			inputs = append(inputs, sdk.LogLineInput{Timestamp: l.Timestamp, Stream: l.Stream, Message: redactSecrets(l.Message, m.secretValues)})
 		}
 		sctx, scancel := context.WithTimeout(ctx, 15*time.Second)
 		err = a.client.ShipLogs(sctx, m.ns, m.name, inputs)
