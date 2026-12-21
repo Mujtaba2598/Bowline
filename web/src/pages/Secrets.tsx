@@ -94,9 +94,8 @@ export default function Secrets() {
       />
 
       <div className="mb-4 rounded-lg border border-cyan-500/30 bg-cyan-500/5 px-4 py-3 text-xs text-cyan-100/90">
-        <span className="font-semibold">Honest limitation: </span>
-        secrets can be created, updated, listed and deleted through the API and CLI, but workloads cannot reference them yet — there is no <code className="mono">valueFrom</code> in the workload spec, and
-        the agent does not receive secret values. Do not paste production credentials here expecting a workload to consume them.
+        <span className="font-semibold">Injection: </span>
+        workloads can now reference secret keys through <code className="mono">spec.secretEnv</code> (an env var name to a secret/key). The agent fetches the decrypted value at allocation start and injects it into the process environment. Values are never stored in the allocation spec or returned by the API; logs are not yet redacted, so avoid printing secrets.
       </div>
 
       {secrets.error && <ErrorBox error={secrets.error} onRetry={() => void secrets.refetch()} />}

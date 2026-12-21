@@ -14,6 +14,7 @@ func (s *Server) registerRoutes() {
 	s.addAgentRoute("POST", "/api/v1/nodes/{name}/heartbeat", "Report node heartbeat, status, runtime usage and receive desired allocations", s.handleHeartbeat)
 	s.addAgentRoute("POST", "/api/v1/nodes/{name}/allocations/{namespace}/{alloc}/status", "Report allocation lifecycle status and usage", s.handleAllocationStatus)
 	s.addAgentRoute("POST", "/api/v1/nodes/{name}/allocations/{namespace}/{alloc}/logs", "Ship allocation log lines", s.handleAgentAllocationLogs)
+	s.addAgentRoute("GET", "/api/v1/nodes/{name}/secrets/{namespace}/{secret}", "Read a secret (decrypted) for workload injection", s.handleAgentGetSecret)
 
 	// Discovery and session.
 	s.add("GET", "/api/v1", "API discovery", "system", "get", s.handleDiscovery)

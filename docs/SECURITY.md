@@ -54,7 +54,7 @@ Out of scope for 0.1: multi-tenant isolation between users in different namespac
 - The encryption key is never stored in the database. Backups of the database alone do not expose secret plaintext.
 - API responses are sanitized: list/get/create/update return only metadata and key names (`spec.keys`), never values or ciphertext. Tests assert that neither plaintext nor the word `ciphertext` appears in responses.
 - Config and system endpoints redact all sensitive values (passwords, tokens, keys).
-- **Limitation:** secrets cannot yet be mounted or injected into workloads; they are management-only in 0.1. Do not store values in workload manifests as a workaround if avoidable.
+- **Update:** secrets can now be injected into workloads as environment variables via `spec.secretEnv`. Values are fetched by the agent at allocation start and are not stored in allocation specs or returned by the API. Log redaction is not yet implemented.
 
 ## Transport and HTTP hardening
 
@@ -97,7 +97,7 @@ Out of scope for 0.1: multi-tenant isolation between users in different namespac
 - No audit log tamper-evidence (hash chain) or external shipping yet.
 - Join token does not expire automatically; rotate it manually.
 - No self-service password change for non-admin users.
-- Secrets are not yet consumable by workloads.
+- Secrets are consumable by workloads as environment variables via `spec.secretEnv` (log redaction pending).
 - Agent credential rotation is tied to node removal/re-registration; there is no separate rotate-credential API yet.
 
 ## Dependency and build hygiene

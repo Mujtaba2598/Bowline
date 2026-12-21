@@ -925,3 +925,22 @@ func (s *Server) handleDeleteSecret(w http.ResponseWriter, r *http.Request) {
 
 // ensure json import is used for helper types.
 var _ = json.Marshal
+
+func (s *Server) handleAgentGetSecret(w http.ResponseWriter, r *http.Request) {
+	ns := r.PathValue("namespace")
+	name := r.PathValue("secret")
+	if ns == "" {
+		ns = v1.DefaultNamespace
+	}
+	sec, err := storage.Secrets.Get(r.Context(), s.store, ns, name)
+	if err != nil {
+		writeStorageError(w, err)
+		return
+	}
+	data, err := s.secrets.Decrypt(sec.Spec.Ciphertext)
+	if err != nil {
+		writeError(w, http.StatusInternalServerError, "InternalError", "could not decrypt secret")
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{"data": data})
+}

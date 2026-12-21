@@ -189,6 +189,19 @@ type AllocationStatusRequest struct {
 }
 
 // ReportStatus sends an allocation state update.
+// GetSecretData fetches decrypted values of a secret for injection into a
+// workload. The request is authenticated as the node agent.
+func (a *AgentClient) GetSecretData(ctx context.Context, namespace, secret string) (map[string]string, error) {
+	path := "/api/v1/nodes/" + url.PathEscape(a.node) + "/secrets/" + url.PathEscape(namespace) + "/" + url.PathEscape(secret)
+	var out struct {
+		Data map[string]string `json:"data"`
+	}
+	if err := a.do(ctx, http.MethodGet, path, nil, &out, true); err != nil {
+		return nil, err
+	}
+	return out.Data, nil
+}
+
 func (a *AgentClient) ReportStatus(ctx context.Context, namespace, alloc string, req AllocationStatusRequest) error {
 	path := "/api/v1/nodes/" + url.PathEscape(a.node) + "/allocations/" + url.PathEscape(namespace) + "/" + url.PathEscape(alloc) + "/status"
 	err := a.do(ctx, http.MethodPost, path, req, nil, true)

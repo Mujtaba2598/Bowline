@@ -316,22 +316,31 @@ type HealthCheck struct {
 	FailureThreshold int    `json:"failureThreshold,omitempty"`
 }
 
+// SecretKeyRef selects one key from a Secret for injection into a workload's
+// environment. Namespace defaults to the workload's namespace when empty.
+type SecretKeyRef struct {
+	Secret    string `json:"secret"`
+	Namespace string `json:"namespace,omitempty"`
+	Key       string `json:"key"`
+}
+
 type WorkloadSpec struct {
-	Cluster            string               `json:"cluster,omitempty"`
-	Runtime            string               `json:"runtime"`
-	Image              string               `json:"image,omitempty"`
-	Command            []string             `json:"command,omitempty"`
-	Args               []string             `json:"args,omitempty"`
-	Env                map[string]string    `json:"env,omitempty"`
-	Replicas           int32                `json:"replicas"`
-	Resources          ResourceRequirements `json:"resources"`
-	RestartPolicy      string               `json:"restartPolicy,omitempty"`
-	NodeSelector       map[string]string    `json:"nodeSelector,omitempty"`
-	Affinity           *Affinity            `json:"affinity,omitempty"`
-	SchedulingStrategy string               `json:"schedulingStrategy,omitempty"`
-	Priority           int32                `json:"priority,omitempty"`
-	HealthCheck        *HealthCheck         `json:"healthCheck,omitempty"`
-	Description        string               `json:"description,omitempty"`
+	Cluster            string                  `json:"cluster,omitempty"`
+	Runtime            string                  `json:"runtime"`
+	Image              string                  `json:"image,omitempty"`
+	Command            []string                `json:"command,omitempty"`
+	Args               []string                `json:"args,omitempty"`
+	Env                map[string]string       `json:"env,omitempty"`
+	SecretEnv          map[string]SecretKeyRef `json:"secretEnv,omitempty"`
+	Replicas           int32                   `json:"replicas"`
+	Resources          ResourceRequirements    `json:"resources"`
+	RestartPolicy      string                  `json:"restartPolicy,omitempty"`
+	NodeSelector       map[string]string       `json:"nodeSelector,omitempty"`
+	Affinity           *Affinity               `json:"affinity,omitempty"`
+	SchedulingStrategy string                  `json:"schedulingStrategy,omitempty"`
+	Priority           int32                   `json:"priority,omitempty"`
+	HealthCheck        *HealthCheck            `json:"healthCheck,omitempty"`
+	Description        string                  `json:"description,omitempty"`
 }
 
 type WorkloadStatus struct {
@@ -360,22 +369,23 @@ func (w *Workload) GetMeta() *ObjectMeta { return &w.Metadata }
 // --- Allocation ---
 
 type AllocationSpec struct {
-	Workload      string               `json:"workload"`
-	Node          string               `json:"node,omitempty"`
-	Replica       int32                `json:"replica"`
-	Runtime       string               `json:"runtime"`
-	Image         string               `json:"image,omitempty"`
-	Command       []string             `json:"command,omitempty"`
-	Args          []string             `json:"args,omitempty"`
-	Env           map[string]string    `json:"env,omitempty"`
-	Resources     ResourceRequirements `json:"resources"`
-	RestartPolicy string               `json:"restartPolicy"`
-	HealthCheck   *HealthCheck         `json:"healthCheck,omitempty"`
-	Priority      int32                `json:"priority,omitempty"`
-	RestartCount  int32                `json:"restartCount,omitempty"`
-	MaxRestarts   int32                `json:"maxRestarts,omitempty"`
-	ScheduledAt   *time.Time           `json:"scheduledAt,omitempty"`
-	Cluster       string               `json:"cluster,omitempty"`
+	Workload      string                  `json:"workload"`
+	Node          string                  `json:"node,omitempty"`
+	Replica       int32                   `json:"replica"`
+	Runtime       string                  `json:"runtime"`
+	Image         string                  `json:"image,omitempty"`
+	Command       []string                `json:"command,omitempty"`
+	Args          []string                `json:"args,omitempty"`
+	Env           map[string]string       `json:"env,omitempty"`
+	SecretEnv     map[string]SecretKeyRef `json:"secretEnv,omitempty"`
+	Resources     ResourceRequirements    `json:"resources"`
+	RestartPolicy string                  `json:"restartPolicy"`
+	HealthCheck   *HealthCheck            `json:"healthCheck,omitempty"`
+	Priority      int32                   `json:"priority,omitempty"`
+	RestartCount  int32                   `json:"restartCount,omitempty"`
+	MaxRestarts   int32                   `json:"maxRestarts,omitempty"`
+	ScheduledAt   *time.Time              `json:"scheduledAt,omitempty"`
+	Cluster       string                  `json:"cluster,omitempty"`
 }
 
 type AllocationUsage struct {

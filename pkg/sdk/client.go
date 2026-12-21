@@ -500,6 +500,17 @@ func (c *Client) SimulateScheduling(ctx context.Context, req map[string]any) (ma
 
 // --- Intelligence ---
 
+func (c *Client) GetSecretData(ctx context.Context, node, namespace, secret string) (map[string]string, error) {
+	path := "/api/v1/nodes/" + url.PathEscape(node) + "/secrets/" + url.PathEscape(namespace) + "/" + url.PathEscape(secret)
+	var out struct {
+		Data map[string]string `json:"data"`
+	}
+	if err := c.do(ctx, http.MethodGet, path, nil, nil, &out); err != nil {
+		return nil, err
+	}
+	return out.Data, nil
+}
+
 func (c *Client) IntelligenceAssessment(ctx context.Context) (map[string]any, error) {
 	var out map[string]any
 	return out, c.do(ctx, http.MethodGet, "/api/v1/intelligence/assessment", nil, nil, &out)

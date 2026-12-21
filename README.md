@@ -210,7 +210,7 @@ See [docs/BUILD_STATUS.md](docs/BUILD_STATUS.md) for the exact commands run and 
 
 - **Docker runtime is implemented but not exercised against a real Docker daemon in the build environment used for this release.** Process runtime, agent, scheduler and controllers are verified end to end with real OS processes. Docker paths are covered only by unit tests that assert clear errors when no daemon is available.
 - **Process runtime merges stdout and stderr** into one stream; such lines are stored with stream `combined`.
-- **Secrets are not yet consumable by workloads** (no injection into env/files).
+- **Secrets are consumable by workloads** as environment variables via `spec.secretEnv`; log redaction is pending.
 - **Single control-plane instance.** There is no leader election or HA replication; SQLite is the only datastore.
 - **Federation across clusters is not implemented.** A cluster object exists and nodes are grouped by cluster name, but there is no multi-cluster control plane.
 - **No self-service password change** for non-admin users (admins can reset passwords).

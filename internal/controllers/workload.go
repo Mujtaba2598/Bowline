@@ -261,6 +261,30 @@ func copyLabels(in map[string]string) map[string]string {
 	return out
 }
 
+func copySecretEnv(in map[string]v1.SecretKeyRef) map[string]v1.SecretKeyRef {
+	if len(in) == 0 {
+		return nil
+	}
+	out := make(map[string]v1.SecretKeyRef, len(in))
+	for k, v := range in {
+		out[k] = v
+	}
+	return out
+}
+
+func secretEnvEqual(a, b map[string]v1.SecretKeyRef) bool {
+	if len(a) != len(b) {
+		return false
+	}
+	for k, va := range a {
+		vb, ok := b[k]
+		if !ok || vb != va {
+			return false
+		}
+	}
+	return true
+}
+
 func allocationSpecFor(wl *v1.Workload, slot int32) v1.AllocationSpec {
 	return v1.AllocationSpec{
 		Workload:      wl.Metadata.Name,
@@ -270,6 +294,7 @@ func allocationSpecFor(wl *v1.Workload, slot int32) v1.AllocationSpec {
 		Command:       append([]string(nil), wl.Spec.Command...),
 		Args:          append([]string(nil), wl.Spec.Args...),
 		Env:           copyLabels(wl.Spec.Env),
+		SecretEnv:     copySecretEnv(wl.Spec.SecretEnv),
 		Resources:     wl.Spec.Resources,
 		RestartPolicy: wl.Spec.RestartPolicy,
 		HealthCheck:   wl.Spec.HealthCheck,
@@ -285,6 +310,7 @@ func allocationSpecEqual(a, b v1.AllocationSpec) bool {
 		stringSlicesEqual(a.Command, b.Command) &&
 		stringSlicesEqual(a.Args, b.Args) &&
 		mapsEqual(a.Env, b.Env) &&
+		secretEnvEqual(a.SecretEnv, b.SecretEnv) &&
 		a.Resources == b.Resources &&
 		a.RestartPolicy == b.RestartPolicy &&
 		a.Priority == b.Priority &&

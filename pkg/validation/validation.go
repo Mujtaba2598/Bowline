@@ -227,6 +227,28 @@ func ValidateWorkload(w *v1.Workload) []FieldError {
 			errs = append(errs, FieldError{Field: "spec.env." + k, Message: "must not contain NUL"})
 		}
 	}
+	secretEnvKeys := make([]string, 0, len(s.SecretEnv))
+	for k := range s.SecretEnv {
+		secretEnvKeys = append(secretEnvKeys, k)
+	}
+	sort.Strings(secretEnvKeys)
+	for _, k := range secretEnvKeys {
+		if !envKeyRe.MatchString(k) {
+			errs = append(errs, FieldError{Field: "spec.secretEnv." + k, Message: "invalid environment variable name"})
+		}
+		ref := s.SecretEnv[k]
+		if fe := ValidateName("spec.secretEnv."+k+".secret", ref.Secret); fe != nil {
+			errs = append(errs, *fe)
+		}
+		if ref.Key == "" {
+			errs = append(errs, FieldError{Field: "spec.secretEnv." + k + ".key", Message: "is required"})
+		}
+		if ref.Namespace != "" {
+			if fe := ValidateName("spec.secretEnv."+k+".namespace", ref.Namespace); fe != nil {
+				errs = append(errs, *fe)
+			}
+		}
+	}
 	if s.Affinity != nil {
 		if s.Affinity.NodeAffinity != nil {
 			errs = append(errs, ValidateLabels("spec.affinity.nodeAffinity.required", s.Affinity.NodeAffinity.Required)...)

@@ -121,7 +121,7 @@ func twinAllocationSpec(wl *v1.Workload, slot int32) v1.AllocationSpec {
 	return v1.AllocationSpec{
 		Workload: wl.Metadata.Name, Replica: slot, Runtime: wl.Spec.Runtime, Image: wl.Spec.Image,
 		Command: append([]string(nil), wl.Spec.Command...), Args: append([]string(nil), wl.Spec.Args...),
-		Env: wl.Spec.Env, Resources: wl.Spec.Resources, RestartPolicy: wl.Spec.RestartPolicy,
+		Env: wl.Spec.Env, SecretEnv: wl.Spec.SecretEnv, Resources: wl.Spec.Resources, RestartPolicy: wl.Spec.RestartPolicy,
 		HealthCheck: wl.Spec.HealthCheck, Priority: wl.Spec.Priority, Cluster: wl.Spec.Cluster,
 	}
 }
