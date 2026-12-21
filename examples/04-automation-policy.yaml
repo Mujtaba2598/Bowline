@@ -1,0 +1,25 @@
+apiVersion: bowline.io/v1
+kind: AutomationPolicy
+metadata:
+  name: team-default
+  namespace: default
+spec:
+  enabled: true
+  mode: enforce
+  allowedActions:
+    - reschedule-allocation
+    - cordon-node
+    - restart-workload
+    - scale-workload
+  requireApprovalFor:
+    - cordon-node
+    - drain-node
+    - restart-workload
+    - scale-workload
+  maxActionsPerHour: 20
+  failureThreshold: 3
+  nodeFailureThreshold: 2
+  approvalTtlMinutes: 60
+  excludedNamespaces:
+    - kube-system
+  description: "Default team policy: only rescheduling is automatic, everything disruptive needs approval"

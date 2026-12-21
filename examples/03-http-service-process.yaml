@@ -1,0 +1,24 @@
+apiVersion: bowline.io/v1
+kind: Workload
+metadata:
+  name: api
+  namespace: default
+spec:
+  runtime: process
+  command: ["sh", "-c", "exec python3 -m http.server 8080"]
+  replicas: 3
+  restartPolicy: Always
+  resources:
+    requests:
+      cpuMilli: 100
+      memoryBytes: 67108864
+  healthCheck:
+    type: http
+    port: 8080
+    httpPath: /
+    intervalSeconds: 10
+    timeoutSeconds: 2
+    failureThreshold: 3
+  env:
+    LOG_LEVEL: info
+  description: "Three replicas of a simple HTTP service with process health checks"

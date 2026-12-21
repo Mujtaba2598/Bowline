@@ -1,0 +1,32 @@
+# Binaries
+/bin/
+/dist/
+*.exe
+*.out
+*.test
+
+# Local runtime data
+/.bowline/
+*.db
+*.db-wal
+*.db-shm
+
+# Web
+web/node_modules/
+web/dist/
+web/coverage/
+web/.vite/
+
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+
+# Test and coverage artifacts
+coverage.out
+coverage.html
+*.prof
+
+# TypeScript build info
+web/tsconfig.tsbuildinfo

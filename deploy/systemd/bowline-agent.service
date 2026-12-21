@@ -1,0 +1,15 @@
+[Unit]
+Description=Bowline node agent
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=root
+EnvironmentFile=-/etc/bowline/agent.env
+ExecStart=/usr/local/bin/bowline-agent --server https://bowline.example.internal:8443 --token ${BOWLINE_JOIN_TOKEN} --name %H --data-dir /var/lib/bowline-agent --runtimes process
+Restart=always
+RestartSec=2
+StateDirectory=bowline-agent
+
+[Install]
+WantedBy=multi-user.target

@@ -1,0 +1,33 @@
+name: Bug report
+description: Something is broken or unexpected
+title: "[bug] "
+labels: ["bug"]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: Version or commit
+  - type: textarea
+    id: reproduce
+    attributes:
+      label: Steps to reproduce
+      description: Include commands, manifests, and relevant logs (redact secrets)
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behaviour
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behaviour
+  - type: dropdown
+    id: runtime
+    attributes:
+      label: Runtime / environment
+      options:
+        - process runtime
+        - docker runtime
+        - dashboard only
+        - other

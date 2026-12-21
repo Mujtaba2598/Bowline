@@ -1,0 +1,25 @@
+apiVersion: bowline.io/v1
+kind: Role
+metadata:
+  name: workload-operator
+  namespace: default
+spec:
+  description: "Can manage workloads and read cluster state, but not secrets or access"
+  rules:
+    - resources: ["workloads", "allocations", "events", "logs", "nodes", "clusters", "metrics", "runtime"]
+      verbs: ["get", "list", "watch", "create", "update", "delete", "scale"]
+    - resources: ["recommendations", "scheduler", "intelligence"]
+      verbs: ["get", "list", "watch"]
+---
+apiVersion: bowline.io/v1
+kind: RoleBinding
+metadata:
+  name: alice-workload-operator
+  namespace: default
+spec:
+  subjects:
+    - kind: User
+      name: alice
+  roleRef:
+    kind: Role
+    name: workload-operator

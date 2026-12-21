@@ -1,0 +1,31 @@
+apiVersion: bowline.io/v1
+kind: Workload
+metadata:
+  name: web
+  namespace: default
+spec:
+  runtime: docker
+  image: nginx:1.27-alpine
+  replicas: 2
+  restartPolicy: OnFailure
+  schedulingStrategy: binpack
+  resources:
+    requests:
+      cpuMilli: 200
+      memoryBytes: 134217728
+    limits:
+      cpuMilli: 500
+      memoryBytes: 268435456
+  healthCheck:
+    type: http
+    port: 80
+    httpPath: /
+    intervalSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  nodeSelector:
+    zone: eu-1
+  affinity:
+    antiAffinity:
+      topologyKey: topology.bowline.io/rack
+      required: true

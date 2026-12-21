@@ -1,0 +1,37 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-go@v5
+        with:
+          go-version: '1.27'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+      - name: build dashboard
+        working-directory: web
+        run: npm ci && npm run build
+      - name: build binaries
+        run: |
+          VERSION="${GITHUB_REF_NAME#v}"
+          LDFLAGS="-X github.com/Mujtaba2598/Bowline/pkg/version.Version=$VERSION -s -w"
+          mkdir -p dist
+          for goos in linux darwin; do for goarch in amd64 arm64; do
+            GOOS=$goos GOARCH=$goarch CGO_ENABLED=0 go build -trimpath -ldflags "$LDFLAGS" -o "dist/bowline-apiserver-$goos-$goarch" ./cmd/bowline-apiserver
+            GOOS=$goos GOARCH=$goarch CGO_ENABLED=0 go build -trimpath -ldflags "$LDFLAGS" -o "dist/bowline-agent-$goos-$goarch" ./cmd/bowline-agent
+            GOOS=$goos GOARCH=$goarch CGO_ENABLED=0 go build -trimpath -ldflags "$LDFLAGS" -o "dist/bowlinectl-$goos-$goarch" ./cmd/bowlinectl
+          done; done
+          tar -czf "dist/bowline-${GITHUB_REF_NAME}-web.tar.gz" -C web dist
+      - uses: softprops/action-gh-release@v2
+        with:
+          files: dist/*

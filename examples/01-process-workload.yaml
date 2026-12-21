@@ -1,0 +1,23 @@
+apiVersion: bowline.io/v1
+kind: Workload
+metadata:
+  name: ticker
+  namespace: default
+  labels:
+    app: ticker
+spec:
+  runtime: process
+  command: ["sh", "-c", "i=0; while true; do i=$((i+1)); echo tick $i; sleep 1; done"]
+  replicas: 2
+  restartPolicy: Always
+  schedulingStrategy: balanced
+  priority: 100
+  resources:
+    requests:
+      cpuMilli: 50
+      memoryBytes: 16777216
+    limits:
+      cpuMilli: 50
+      memoryBytes: 16777216
+  healthCheck:
+    type: process

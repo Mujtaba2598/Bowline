@@ -1,0 +1,19 @@
+[Unit]
+Description=Bowline control plane
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+User=bowline
+Group=bowline
+ExecStart=/usr/local/bin/bowline-apiserver --data-dir /var/lib/bowline --listen 127.0.0.1:8080 --web-dir /usr/share/bowline/web --log-format json
+Restart=on-failure
+RestartSec=2
+StateDirectory=bowline
+NoNewPrivileges=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/var/lib/bowline
+
+[Install]
+WantedBy=multi-user.target

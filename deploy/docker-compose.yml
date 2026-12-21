@@ -1,0 +1,23 @@
+services:
+  bowline:
+    image: bowline:0.1.0
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    container_name: bowline
+    restart: unless-stopped
+    ports:
+      - "8080:8080"
+    volumes:
+      - bowline-data:/data
+    environment:
+      BOWLINE_LOG_FORMAT: json
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:8080/healthz >/dev/null 2>&1"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+volumes:
+  bowline-data:
