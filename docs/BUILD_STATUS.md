@@ -85,6 +85,6 @@ All commands were run from the repository root (`/workspace/chats/c53ba84ac5b424
 - `internal/controllers`, `internal/agent`, `pkg/sdk`, `internal/eventbus` and `internal/telemetry` have no dedicated unit tests; they are exercised indirectly through `internal/server` and `internal/intel`.
 - The dashboard passed typecheck, lint, unit tests and production build. Every route was opened against the live demo data in a browser and rendered with real data (Dashboard, Clusters, Nodes, Workloads, Workload detail, Allocations, Scheduling, Intelligence, Recommendations, Automation, Events, Logs, Access & audit, Secrets, Runtime, System).
 - No remote push was performed. The repository is committed locally on branch `freebuff/c53ba84ac5b42499fcec81a6`.
-- No self-service password change, no namespace-scoped RBAC, no HA, no multi-cluster federation, no secret injection into workloads (see `docs/ROADMAP.md` and `README.md`).
+- No self-service password change, no namespace-scoped RBAC, no HA, no multi-cluster federation. Secret injection into workloads is now implemented (env vars via `spec.secretEnv`, with redaction in shipped and on-disk logs).
 EOF
 echo written

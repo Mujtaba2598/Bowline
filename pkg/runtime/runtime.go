@@ -22,6 +22,7 @@ type Spec struct {
 	Command          []string
 	Args             []string
 	Env              map[string]string
+	RedactValues     []string
 	CPULimitMilli    int64
 	MemoryLimitBytes int64
 	WorkDir          string

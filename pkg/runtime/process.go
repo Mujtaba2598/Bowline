@@ -82,8 +82,10 @@ func (p *ProcessRuntime) Start(ctx context.Context, spec Spec) (Handle, error) {
 	cmd := exec.Command(argv[0], argv[1:]...)
 	cmd.Dir = workDir
 	cmd.Env = mergedEnv(spec.Env)
-	cmd.Stdout = logFile
-	cmd.Stderr = logFile
+	stdoutW := newRedactingWriter(logFile, spec.RedactValues)
+	stderrW := newRedactingWriter(logFile, spec.RedactValues)
+	cmd.Stdout = stdoutW
+	cmd.Stderr = stderrW
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	// Start with a fresh timeout context independent of the caller so an HTTP
 	// request cancellation cannot kill a workload.
@@ -94,7 +96,6 @@ func (p *ProcessRuntime) Start(ctx context.Context, spec Spec) (Handle, error) {
 		_ = logFile.Close()
 		return Handle{}, fmt.Errorf("process runtime: start %q: %w", argv[0], err)
 	}
-	_ = logFile.Close()
 	now := time.Now().UTC()
 	var startTicks uint64
 	if ps, ok := readProcStat(cmd.Process.Pid); ok {
@@ -136,6 +137,9 @@ func (p *ProcessRuntime) Start(ctx context.Context, spec Spec) (Handle, error) {
 				_ = os.Rename(tmp, filepath.Join(workDir, "exit.json"))
 			}
 		}
+		stdoutW.Flush()
+		stderrW.Flush()
+		_ = logFile.Close()
 		p.mu.Lock()
 		st.waitErr = err
 		p.mu.Unlock()
@@ -169,6 +173,16 @@ func (p *ProcessRuntime) Inspect(ctx context.Context, h Handle) (State, error) {
 	}
 	if processAlive(h.PID, h.StartTicks) {
 		st.Usage = p.sampleUsage(h.Allocation, h.PID)
+	}
+	// The process may have just exited; give the background goroutine a
+	// moment to persist its exit record before reporting an unknown exit.
+	for i := 0; i < 20 && !processAlive(h.PID, h.StartTicks); i++ {
+		if rec, ok := readExitRecord(h.WorkDir); ok {
+			fin := rec.At
+			_ = fin
+			break
+		}
+		time.Sleep(5 * time.Millisecond)
 	}
 	if rec, ok := readExitRecord(h.WorkDir); ok {
 		fin := rec.At
@@ -371,4 +385,58 @@ func truncateLine(s string, max int) string {
 		return s
 	}
 	return s[:max] + "…(truncated)"
+}
+
+// redactingWriter wraps an io.Writer and replaces secret values with a
+// placeholder. Complete lines are flushed as soon as a newline is seen so
+// that log readers do not stall; any trailing partial line is flushed on
+// Flush.
+type redactingWriter struct {
+	dst    io.Writer
+	values []string
+	buf    []byte
+}
+
+func newRedactingWriter(dst io.Writer, values []string) *redactingWriter {
+	return &redactingWriter{dst: dst, values: values}
+}
+
+func (w *redactingWriter) Write(p []byte) (int, error) {
+	w.buf = append(w.buf, p...)
+	for {
+		idx := -1
+		for i, b := range w.buf {
+			if b == '\n' {
+				idx = i
+				break
+			}
+		}
+		if idx < 0 {
+			break
+		}
+		line := w.buf[:idx+1]
+		w.buf = w.buf[idx+1:]
+		if _, err := w.dst.Write([]byte(redactLine(string(line), w.values))); err != nil {
+			return len(p), err
+		}
+	}
+	return len(p), nil
+}
+
+func (w *redactingWriter) Flush() {
+	if len(w.buf) == 0 {
+		return
+	}
+	_, _ = w.dst.Write([]byte(redactLine(string(w.buf), w.values)))
+	w.buf = nil
+}
+
+func redactLine(s string, values []string) string {
+	for _, v := range values {
+		if v == "" {
+			continue
+		}
+		s = strings.ReplaceAll(s, v, "[REDACTED]")
+	}
+	return s
 }
