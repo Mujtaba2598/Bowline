@@ -56,8 +56,6 @@ const assessmentPayload = {
     clusterForecast: { samples: 0 },
     recommendationCount: 7,
   },
-  recommendations: { open: 1, bySeverity: {}, byKind: {} },
-  disclaimer: 'disclaimer',
 };
 
 afterEach(() => {
