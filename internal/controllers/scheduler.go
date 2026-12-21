@@ -4,7 +4,6 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"sort"
 	"time"
 
@@ -206,7 +205,5 @@ func (s *SchedulerReconciler) saveDecision(ctx context.Context, rt *Runtime, all
 	if cerr := storage.SchedulerDecisions.Create(ctx, rt.Store, dec); cerr != nil && !errors.Is(cerr, storage.ErrAlreadyExists) {
 		rt.Log.Warn("failed to create scheduler decision", "decision", name, "error", cerr)
 	}
-	_ = fmt.Sprintf("")
-	_ = wl
 	return "", false
 }

@@ -88,3 +88,32 @@ All commands were run from the repository root (`/workspace/chats/c53ba84ac5b424
 - No self-service password change, no namespace-scoped RBAC, no HA, no multi-cluster federation. Secret injection into workloads is now implemented (env vars via `spec.secretEnv`, with redaction in shipped and on-disk logs).
 EOF
 echo written
+## Phase 2 updates (2026-12-21)
+
+### Implemented
+- Process runtime isolation policy (`pkg/runtime/isolation_linux.go`,
+  `pkg/runtime/isolation_other.go`) with `IsolationNone` (default),
+  `IsolationBestEffort`, and `IsolationStrict` levels. Strict mode fails
+  safely when the host cannot provide real isolation (no root / no cgroup v2
+  / not implemented). Added `Spec.Isolation` field.
+- New tests:
+  - `pkg/runtime/isolation_test.go` (strict fails safely; none/best-effort start).
+  - `internal/agent/agent_pure_test.go` (percentOf, redactSecrets, keyOf).
+  - `internal/agent/agent_state_test.go` (state persistence round-trip).
+  - `internal/automation/automation_pure_test.go` (actionHash, parseClock,
+    contains, inMaintenance).
+  - `internal/controllers/controllers_pure_test.go` (restartBackoff).
+  - `internal/eventbus/bus_test.go` (Emit stores event with defaults).
+  - `pkg/sdk/sdk_pure_test.go` (New validation, decodeAPIError).
+
+### Verification
+- `go test ./...` passes (all packages with tests).
+- `go test -race ./...` passes.
+- `go vet ./...` and `gofmt -l .` clean.
+
+### Remaining limitations
+- No Docker daemon in this VM; integration test remains CI-only.
+- Process runtime isolation is policy + fail-safe only; real namespace/cgroup
+  enforcement is not implemented (strict mode fails closed).
+- PostgreSQL, leader election, and HA not implemented.
+- Intelligence remains heuristic; no measured accuracy published.

@@ -27,6 +27,10 @@ type Spec struct {
 	CPULimitMilli    int64
 	MemoryLimitBytes int64
 	WorkDir          string
+	// Isolation requests OS-level isolation for process runtimes: "none"
+	// (default), "best-effort", or "strict". Strict fails safely when the
+	// host cannot provide it.
+	Isolation string
 }
 
 // Handle identifies a started workload instance.

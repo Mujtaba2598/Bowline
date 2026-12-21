@@ -628,8 +628,6 @@ func (e *Engine) Evaluate(ctx context.Context) error {
 		e.countAction(c.action, act.Status.State)
 		processed++
 	}
-	_ = processed
-	_ = lastActionAt
 	return e.updatePolicyStatus(ctx, enabled, now, executedLastHour, pendingApprovals, inMaintAny)
 }
 

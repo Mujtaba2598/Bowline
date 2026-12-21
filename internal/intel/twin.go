@@ -532,7 +532,6 @@ func (e *Engine) Twin(ctx context.Context, req TwinRequest) (TwinResult, error) 
 			}
 		}
 	}
-	_ = beforeAbsent
 
 	res.Assumptions = []string{
 		"No change is applied to the cluster; the result is a projection only.",

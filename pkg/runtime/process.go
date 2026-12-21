@@ -87,11 +87,10 @@ func (p *ProcessRuntime) Start(ctx context.Context, spec Spec) (Handle, error) {
 	cmd.Stdout = stdoutW
 	cmd.Stderr = stderrW
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
-	// Start with a fresh timeout context independent of the caller so an HTTP
-	// request cancellation cannot kill a workload.
-	startCtx, cancel := context.WithTimeout(context.Background(), 30*time.Second)
-	defer cancel()
-	_ = startCtx
+	if err := applyProcessIsolation(cmd, spec); err != nil {
+		_ = logFile.Close()
+		return Handle{}, err
+	}
 	if err := cmd.Start(); err != nil {
 		_ = logFile.Close()
 		return Handle{}, fmt.Errorf("process runtime: start %q: %w", argv[0], err)

@@ -721,7 +721,6 @@ func (e *Engine) Refresh(ctx context.Context) error {
 		}
 
 		// Risk.
-		_ = key
 		risk := intelligence.AssessRisk(w, allocs, nodes, now, false)
 		if (risk.Level == "high" || risk.Level == "critical") && w.Spec.Replicas > 0 {
 			add("risk:workload:"+w.Metadata.Namespace+"/"+w.Metadata.Name, w.Metadata.Namespace, v1.RecommendationSpec{
